@@ -1,0 +1,20 @@
+[Unit]
+Description=ORB_SLAM3 Stereo SLAM Service
+After=network.target
+
+[Service]
+Type=simple
+User=jetson
+WorkingDirectory=/home/jetson/ORB_SLAM3
+ExecStart=/usr/bin/python3 /home/jetson/ORB_SLAM3/run_slam.py --no-display
+Restart=on-failure
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+
+# Environment variables
+Environment="DISPLAY=:0"
+Environment="PYTHONUNBUFFERED=1"
+
+[Install]
+WantedBy=multi-user.target

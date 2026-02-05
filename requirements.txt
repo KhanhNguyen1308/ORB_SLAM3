@@ -1,0 +1,23 @@
+# Python dependencies for ORB_SLAM3 on Jetson Nano
+# Install with: pip3 install -r requirements.txt
+
+# Core dependencies
+numpy>=1.19.0
+opencv-python>=4.5.0
+opencv-contrib-python>=4.5.0
+
+# Web server
+Flask>=2.0.0
+Werkzeug>=2.0.0
+
+# IMU/I2C communication
+smbus2>=0.4.0
+# Alternative: python-smbus
+
+# Configuration files
+PyYAML>=5.3
+
+# Optional: Camera calibration tools
+# Uncomment if you want to calibrate cameras
+# scipy>=1.5.0
+# matplotlib>=3.3.0

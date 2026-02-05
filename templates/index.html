@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ORB_SLAM3 - Jetson Nano</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: #fff;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .subtitle {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .status-bar {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        }
+        
+        .status-item {
+            text-align: center;
+            padding: 10px 20px;
+        }
+        
+        .status-label {
+            font-size: 0.9em;
+            opacity: 0.8;
+            margin-bottom: 5px;
+        }
+        
+        .status-value {
+            font-size: 1.8em;
+            font-weight: bold;
+        }
+        
+        .status-value.tracking {
+            color: #4ade80;
+        }
+        
+        .status-value.lost {
+            color: #f87171;
+        }
+        
+        .video-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .video-container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 10px;
+            padding: 15px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        }
+        
+        .video-title {
+            font-size: 1.2em;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        
+        .video-wrapper {
+            position: relative;
+            width: 100%;
+            padding-bottom: 75%; /* 4:3 aspect ratio */
+            background: #000;
+            border-radius: 5px;
+            overflow: hidden;
+        }
+        
+        .video-wrapper img {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        
+        .controls {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        }
+        
+        .controls h2 {
+            margin-bottom: 15px;
+        }
+        
+        .control-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        
+        button {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 1em;
+        }
+        
+        button:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+        
+        .info {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+            font-size: 0.9em;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        }
+        
+        @media (max-width: 768px) {
+            .video-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🚀 ORB_SLAM3 Stereo SLAM</h1>
+            <p class="subtitle">Real-time Visual SLAM on Jetson Nano</p>
+        </header>
+        
+        <div class="status-bar">
+            <div class="status-item">
+                <div class="status-label">FPS</div>
+                <div class="status-value" id="fps">0.0</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">Features</div>
+                <div class="status-value" id="features">0</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">Tracking</div>
+                <div class="status-value" id="tracking">INITIALIZING</div>
+            </div>
+            <div class="status-item">
+                <div class="status-label">Trajectory Points</div>
+                <div class="status-value" id="trajectory">0</div>
+            </div>
+        </div>
+        
+        <div class="video-grid">
+            <div class="video-container">
+                <div class="video-title">📹 Tracked View (with Features)</div>
+                <div class="video-wrapper">
+                    <img src="/video_feed/tracked" alt="Tracked View">
+                </div>
+            </div>
+            
+            <div class="video-container">
+                <div class="video-title">👁️ Stereo Input (Left + Right)</div>
+                <div class="video-wrapper">
+                    <img src="/video_feed/stereo" alt="Stereo Input">
+                </div>
+            </div>
+            
+            <div class="video-container">
+                <div class="video-title">🌈 Depth Map (Disparity)</div>
+                <div class="video-wrapper">
+                    <img src="/video_feed/disparity" alt="Depth Map">
+                </div>
+            </div>
+        </div>
+        
+        <div class="controls">
+            <h2>Information</h2>
+            <div class="control-group">
+                <button onclick="refreshPage()">🔄 Refresh</button>
+                <button onclick="toggleFullscreen()">⛶ Fullscreen</button>
+            </div>
+        </div>
+        
+        <div class="info">
+            <h3>📊 Camera Position:</h3>
+            <p id="position">Waiting for tracking...</p>
+        </div>
+    </div>
+    
+    <script>
+        // Update status every 500ms
+        function updateStatus() {
+            fetch('/status')
+                .then(response => response.json())
+                .then(data => {
+                    // Update FPS
+                    document.getElementById('fps').textContent = 
+                        data.fps ? data.fps.toFixed(1) : '0.0';
+                    
+                    // Update features
+                    document.getElementById('features').textContent = 
+                        data.num_features || 0;
+                    
+                    // Update tracking status
+                    const trackingElem = document.getElementById('tracking');
+                    trackingElem.textContent = data.tracking_state || 'UNKNOWN';
+                    trackingElem.className = 'status-value ' + 
+                        (data.tracking_state === 'TRACKING' ? 'tracking' : 'lost');
+                    
+                    // Update trajectory
+                    document.getElementById('trajectory').textContent = 
+                        data.trajectory_points || 0;
+                    
+                    // Update position
+                    if (data.pose_formatted && data.pose_formatted.position) {
+                        const pos = data.pose_formatted.position;
+                        document.getElementById('position').textContent = 
+                            `X: ${pos[0].toFixed(3)}m, Y: ${pos[1].toFixed(3)}m, Z: ${pos[2].toFixed(3)}m`;
+                    } else {
+                        document.getElementById('position').textContent = 
+                            'Waiting for tracking...';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error fetching status:', error);
+                });
+        }
+        
+        // Refresh page
+        function refreshPage() {
+            location.reload();
+        }
+        
+        // Toggle fullscreen
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+            } else {
+                document.exitFullscreen();
+            }
+        }
+        
+        // Start status updates
+        setInterval(updateStatus, 500);
+        updateStatus();
+        
+        // Log connection
+        console.log('ORB_SLAM3 Web Interface Connected');
+    </script>
+</body>
+</html>
